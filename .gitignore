@@ -1,0 +1,12 @@
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Trained model binaries depend on your scikit-learn version; recreate them by running the notebook
+models/*.joblib

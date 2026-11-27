@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spam Shield Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working product demo, calm and confident, like a shipped video app with moderation switched on
+   IDEA: a video watch page whose comment section is guarded live by the trained model
+   PICTURE: the player plus the live comment feed; spam folds away as you watch
+   COLOUR and TYPE: white ground, ink #0b0b10, signal green #00a862 for clean, red #d1495b for spam; Space Grotesk + Inter
+   LAYOUT: player and comments on the left, the model's reasoning panel on the right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f12);--ink:light-dark(#0b0b10,#eef0f3);--muted:light-dark(#5b616b,#9aa2ad);
+--line:light-dark(#e6e8ec,#262a31);--card:light-dark(#f6f7f9,#161a20);--ok:#00a862;--okbg:light-dark(#eafaf2,#0c2318);--spam:#d1495b;--spambg:light-dark(#fdecef,#2a1216)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font:700 18px "Space Grotesk",sans-serif;white-space:nowrap;flex:none}
+.top small{color:var(--muted);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 48px}
+.player{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0b0b10}
+.player svg{position:absolute;inset:0;width:100%;height:100%}
+.vtitle{font-size:clamp(22px,2.6vw,30px);margin:16px 0 6px}
+.meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.chan{display:flex;align-items:center;gap:10px;margin:14px 0 22px}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 15px Inter;color:#fff}
+.chan b{display:block}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.chead h2{font-size:20px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
+.toggle input{width:20px;height:20px;accent-color:var(--ok)}
+form{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+textarea{flex:1;font:16px/1.4 Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;min-height:48px}
+textarea:focus,button:focus-visible,.chip:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;border:0;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tries span{font-size:13px;color:var(--muted);align-self:center}
+.chip{font:500 13px Inter;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:4px}
+.c{display:flex;gap:12px;padding:12px;border-radius:12px;transition:background .4s}
+.c.new{animation:pop .9s ease}
+@keyframes pop{from{background:var(--card)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.c.new{animation:none}}
+.c .av{width:36px;height:36px;font-size:13px}
+.body{flex:1}
+.who{font-size:13px;font-weight:600}.who span{color:var(--muted);font-weight:400;margin-left:6px}
+.txt{margin:2px 0 6px;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.sp{background:var(--spambg);color:var(--spam)}
+.c.hidden .txt{display:none}
+.folded{font-size:14px;color:var(--muted);margin:2px 0 6px}
+.folded button{background:none;color:var(--ink);padding:0 6px;min-height:32px;text-decoration:underline;font-size:14px}
+aside{display:flex;flex-direction:column;gap:18px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h3{font-size:17px;margin-bottom:10px}
+.verdict{border-radius:10px;padding:12px 14px;font:700 22px "Space Grotesk",sans-serif;margin-bottom:12px}
+.verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.sp{background:var(--spambg);color:var(--spam)}
+.verdict small{display:block;font:500 13px Inter;color:var(--muted);margin-top:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.bar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.path{font-size:13px;color:var(--muted);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.stats b{font:700 26px "Space Grotesk",sans-serif;display:block}
+.err{padding:40px;text-align:center;color:var(--spam)}
+a{color:inherit}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){form{flex-direction:column}form button{width:100%}.top small{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2l9 4v6c0 6-4 10-9 12C8 22 4 18 4 12V6z" fill="#00a862"/><path d="M9 13l3 3 5-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Spam Shield</div>
+  <small>Live demo of my YouTube spam-comment classifier</small>
+</header>
+
+<main class="wrap">
+  <section>
+    <div class="player" aria-label="Video player illustration">
+      <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#1f6f52"/><stop offset=".55" stop-color="#0f2b22"/><stop offset="1" stop-color="#07100c"/></radialGradient>
+          <linearGradient id="stage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18352a"/><stop offset="1" stop-color="#0a1712"/></linearGradient>
+        </defs>
+        <rect width="640" height="360" fill="url(#glow)"/>
+        <g id="beams" opacity=".22"><path d="M120 0 L210 260 L150 260Z" fill="#9ff5cf"/><path d="M520 0 L430 260 L490 260Z" fill="#9ff5cf"/><path d="M320 0 L350 260 L290 260Z" fill="#c9ffe6"/></g>
+        <rect y="250" width="640" height="110" fill="url(#stage)"/>
+        <g id="bars"></g>
+        <circle cx="320" cy="150" r="38" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+        <path d="M309 132 L340 150 L309 168Z" fill="#fff"/>
+        <rect x="24" y="328" width="592" height="4" rx="2" fill="rgba(255,255,255,.25)"/>
+        <rect x="24" y="328" width="214" height="4" rx="2" fill="#00a862"/>
+        <circle cx="238" cy="330" r="7" fill="#00a862"/>
+        <text x="24" y="318" fill="rgba(255,255,255,.8)" font-family="Inter" font-size="13">1:42 / 4:51</text>
+      </svg>
+    </div>
+    <h1 class="vtitle">Monsoon Nights (Live Acoustic Session)</h1>
+    <div class="meta"><span>1.2M views</span><span>Uploaded 3 weeks ago</span><span>Sample video page built for this demo</span></div>
+    <div class="chan"><div class="av" style="background:#1f6f52">RS</div><div><b>Rain Street Band</b><small style="color:var(--muted)">482K subscribers</small></div></div>
+
+    <div class="chead">
+      <h2 id="count">Comments</h2>
+      <label class="toggle"><input type="checkbox" id="filter" checked> Hide spam automatically</label>
+    </div>
+    <form id="post">
+      <label for="box" style="position:absolute;left:-9999px">Add a comment</label>
+      <textarea id="box" rows="2" placeholder="Add a comment… try a scam message or a normal one"></textarea>
+      <button type="submit">Comment</button>
+    </form>
+    <div class="tries" id="tries"><span>Try:</span></div>
+    <div class="list" id="list"></div>
+    <p class="note">The comments already on this page are sample text written for the demo. Every label is worked out live in your browser by the trained model.</p>
+  </section>
+
+  <aside>
+    <div class="panel" aria-live="polite">
+      <h3>How the model decided</h3>
+      <div id="why"><p class="note" style="margin:0">Post or click a comment to see each model's vote.</p></div>
+    </div>
+    <div class="panel">
+      <h3>Moderation on this page</h3>
+      <div class="stats"><div><b id="sClean">0</b>clean</div><div><b id="sSpam" style="color:var(--spam)">0</b>flagged as spam</div></div>
+    </div>
+    <div class="panel">
+      <h3>Test-set results</h3>
+      <div id="metrics"></div>
+      <p class="note">Measured on 20% of the <a href="https://archive.ics.uci.edu/dataset/380/youtube+spam+collection">UCI YouTube Spam Collection</a> held out from training. Code: <a href="https://github.com/vamshi-mudavath/spam-comment-detection">GitHub</a></p>
+    </div>
+  </aside>
+</main>
+
+<script type="application/json" id="model-data">__MODEL_JSON__</script>
+<script>
+{
+// ---------- the model (TF-IDF + LR / NB / SVM, exported from scikit-learn) ----------
+const cleanText = t => {
+  t = String(t).toLowerCase();
+  t = t.replace(/<[^>]+>/g, " ");
+  t = t.replace(/(https?:\/\/\S+|www\.\S+|\S+\.(com|net|org|ly|be)\S*)/gi, " urltoken ");
+  t = t.replace(/\d+/g, " numtoken ");
+  t = t.replace(/[^a-z\s]/g, " ");
+  return t.replace(/\s+/g, " ").trim();
+};
+const features = (M, text) => {
+  const toks = cleanText(text).match(/\b\w\w+\b/g) || [];
+  const grams = toks.slice();
+  for (let i = 0; i < toks.length - 1; i++) grams.push(toks[i] + " " + toks[i + 1]);
+  const tf = new Map();
+  for (const g of grams) { const j = M.vocab[g]; if (j !== undefined) tf.set(j, (tf.get(j) || 0) + 1); }
+  let norm = 0; const x = new Map();
+  for (const [j, c] of tf) { const v = (1 + Math.log(c)) * M.idf[j]; x.set(j, v); norm += v * v; }
+  norm = Math.sqrt(norm) || 1;
+  for (const [j, v] of x) x.set(j, v / norm);
+  return x;
+};
+const score = (m, x) => { let s = m.b; for (const [j, v] of x) s += m.w[j] * v; return s; };
+const classify = (M, text) => {
+  const x = features(M, text);
+  const lr = score(M.lr, x), nb = score(M.nb, x), svm = score(M.svm, x);
+  const vLR = lr > 0 ? 1 : 0, vNB = nb > 0 ? 1 : 0, vSVM = svm > 0 ? 1 : 0;
+  const agree = vLR === vNB;
+  return { spam: agree ? vLR : vSVM, agree, vLR, vNB, vSVM, prob: 1 / (1 + Math.exp(-lr)), known: x.size };
+};
+if (typeof module !== "undefined") { module.exports = { cleanText, classify }; }
+else {
+// ---------- page ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const colours = ["#2e86ab", "#7a5195", "#ef7d3c", "#1f6f52", "#bc5090", "#3d5a80", "#8a6d3b"];
+const sample = [
+  ["Priya Nair", "2 days ago", "This live version is even better than the studio one. The violin at 2:10 gave me chills"],
+  ["crypto_mentor_99", "1 day ago", "I made $4,500 in one week trading with Mr. Harrison, message him on WhatsApp +1 555 0199 and thank me later"],
+  ["Arjun Rao", "5 days ago", "Listening to this while it's actually raining outside. Perfect timing"],
+  ["FREE GIFTCARDS", "3 hours ago", "Check out my channel for FREE gift cards!! visit www.free-cards-now.com subscribe and win"],
+  ["Meera", "1 week ago", "Who else is here after the concert last night?"],
+  ["Daniel K", "4 days ago", "The drummer deserves way more credit, so tight on every beat"],
+  ["mixtape_kid", "6 hours ago", "hey guys please check out my new song and subscribe to my channel, it would mean a lot"],
+  ["Sana", "2 weeks ago", "My mom and I sing this together every Sunday"],
+];
+const tries = ["Recovered my lost bitcoin thanks to an expert on Instagram, DM him now", "Subscribe to my channel, I will sub back!", "What guitar tuning is this song in?", "This song brings back so many memories"];
+let M, comments = [], seq = 0;
+const initials = n => n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "U";
+
+function render() {
+  const hide = $("filter").checked;
+  $("list").innerHTML = comments.map(c => {
+    const tag = c.r.spam ? `<span class="tag sp">Spam · ${Math.round(c.r.prob * 100)}%</span>` : `<span class="tag ok">Clean · ${Math.round(c.r.prob * 100)}% spam</span>`;
+    const fold = c.r.spam && hide && !c.open;
+    return `<div class="c${c.isNew ? " new" : ""}${fold ? " hidden" : ""}" data-id="${c.id}">
+      <div class="av" style="background:${colours[c.id % colours.length]}">${esc(initials(c.who))}</div>
+      <div class="body"><div class="who">${esc(c.who)}<span>${esc(c.when)}</span></div>
+      ${fold ? `<div class="folded">Hidden as likely spam <button type="button" data-open="${c.id}">Show</button></div>` : `<p class="txt">${esc(c.text)}</p>`}
+      ${tag} <button type="button" class="chip" data-why="${c.id}" style="min-height:28px;padding:2px 10px">Why?</button></div></div>`;
+  }).join("");
+  comments.forEach(c => c.isNew = false);
+  const spam = comments.filter(c => c.r.spam).length;
+  $("sSpam").textContent = spam; $("sClean").textContent = comments.length - spam;
+  $("count").textContent = `${comments.length} Comments`;
+}
+function explain(c) {
+  const r = c.r, vote = v => v ? `<b style="color:var(--spam)">spam</b>` : `<b style="color:var(--ok)">clean</b>`;
+  const pct = Math.round(r.prob * 100);
+  $("why").innerHTML = `<div class="verdict ${r.spam ? "sp" : "ok"}">${r.spam ? "Spam" : "Not spam"}<small>“${esc(c.text.slice(0, 70))}${c.text.length > 70 ? "…" : ""}”</small></div>
+    <div class="row"><span>Logistic Regression</span>${vote(r.vLR)}<div class="bar"><i style="width:${pct}%;background:${r.vLR ? "var(--spam)" : "var(--ok)"}"></i></div></div>
+    <div class="row"><span>Naive Bayes</span>${vote(r.vNB)}</div>
+    <div class="row"><span>SVM (tie-breaker)</span>${vote(r.vSVM)}</div>
+    <p class="path">${r.agree ? "Logistic Regression and Naive Bayes agreed, so their answer is final." : "Logistic Regression and Naive Bayes disagreed, so the SVM made the final call."} Spam probability (LR): ${pct}%.${r.known === 0 ? " None of these words were seen in training, so the model falls back on its prior." : ""}</p>`;
+}
+function add(who, when, text, isNew) {
+  const c = { id: seq++, who, when, text, r: classify(M, text), isNew, open: false };
+  isNew ? comments.unshift(c) : comments.push(c);
+  return c;
+}
+function start(model) {
+  M = model;
+  sample.forEach(s => add(...s, false));
+  $("metrics").innerHTML = `<table><thead><tr><th>Model</th><th>Accuracy</th><th>F1</th></tr></thead><tbody>${
+    M.metrics.map(m => `<tr><td>${esc(m.model)}</td><td>${(m.accuracy * 100).toFixed(1)}%</td><td>${Number(m.f1).toFixed(3)}</td></tr>`).join("")}</tbody></table>`;
+  $("tries").innerHTML += tries.map((t, i) => `<button type="button" class="chip" data-try="${i}">${esc(t.length > 34 ? t.slice(0, 32) + "…" : t)}</button>`).join("");
+  render();
+}
+$("post").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("box").value.trim(); if (!t || !M) return;
+  const c = add("You", "just now", t, true); $("box").value = ""; render(); explain(c);
+});
+$("box").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("post").requestSubmit(); } });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-try],[data-open],[data-why]"); if (!t || !M) return;
+  if (t.dataset.try !== undefined) { $("box").value = tries[+t.dataset.try]; $("box").focus(); }
+  if (t.dataset.open !== undefined) { comments.find(c => c.id === +t.dataset.open).open = true; render(); }
+  if (t.dataset.why !== undefined) explain(comments.find(c => c.id === +t.dataset.why));
+});
+$("filter").addEventListener("change", render);
+$("bars").innerHTML = Array.from({ length: 40 }, (_, i) => { const h = 10 + Math.abs(Math.sin(i * 1.7) * 38) + (i % 5) * 4; return `<rect x="${60 + i * 13}" y="${290 - h}" width="7" height="${h}" rx="3" fill="#00a862" opacity=".55"/>`; }).join("");
+try { start(JSON.parse(document.getElementById("model-data").textContent)); }
+catch (err) { $("list").innerHTML = `<p class="err">The model could not be loaded.</p>`; }
+}
+}
+</script>
+</body>
+</html>

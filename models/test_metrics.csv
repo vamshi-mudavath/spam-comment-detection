@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1
+Logistic Regression,0.947,0.972,0.914,0.942
+Naive Bayes,0.922,0.932,0.901,0.916
+SVM (linear),0.95,0.966,0.927,0.946
+Priority system,0.947,0.965,0.921,0.942
