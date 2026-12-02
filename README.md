@@ -124,4 +124,4 @@ This is a rebuilt and extended version of my B.Tech mini project *Spam Comment D
 **Dataset citation:** Alberto, T.C., Lochter, J.V. & Almeida, T.A. (2015). *TubeSpam: Comment Spam Filtering on YouTube.* ICMLA'15.
 
 ---
-**Vamshi Mudavath** · [LinkedIn](https://www.linkedin.com/in/vamshi-mudavath-225277447) · [GitHub](https://github.com/vamshi-mudavath)
+**Vamshi Mudavath** · [LinkedIn](https://www.linkedin.com/in/vamshi-mudavath-) · [GitHub](https://github.com/vamshi-mudavath)
